@@ -46,7 +46,7 @@ char softTemp[20];
 
 void LCDNextion_Init()
 {
-  SWSerial_Begin(9600);
+  SWSerial_Begin(57600);  //1.21: 57600, the speed uBITX CEC Desktop uses (KD8CEC's 1.20 used 9600)
   memset(softBuffLines[0], ' ', TEXT_LINE_LENGTH); 
   softBuffLines[0][TEXT_LINE_LENGTH + 1] = 0x00;
   memset(softBuffLines[1], ' ', TEXT_LINE_LENGTH);

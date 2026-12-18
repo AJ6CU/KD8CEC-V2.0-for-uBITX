@@ -39,7 +39,8 @@
 #define I2C_LCD_SECOND_ADDRESS_DEFAULT  0x3F     //0x27  //only using Dual LCD Mode
 
 //Select betwen Analog S-Meter and DSP (I2C) Meter
-#define USE_I2CSMETER
+//1.21: off, so the radio's own S-meter sensor is read (uBITX CEC Desktop doesn't use the I2C S-meter Nano)
+//#define USE_I2CSMETER
 
 #define EXTEND_KEY_GROUP1               //MODE, BAND(-), BAND(+), STEP
 //#define EXTEND_KEY_GROUP2             //Numeric (0~9), Point(.), Enter  //Not supported in Version 1.0x
@@ -59,6 +60,8 @@ extern byte I2C_LCD_SECOND_ADDRESS;     //only using Dual LCD Mode
 // User Select feather list
 //==============================================================================
 //Enable all features
+//1.21: off -- with every feature on, the Nextion build does not fit in the Nano
+/*
 #define FN_BAND         1 //592
 #define FN_VFO_TOGGLE   1 //78
 #define FN_MODE         1 //20
@@ -81,6 +84,7 @@ extern byte I2C_LCD_SECOND_ADDRESS;     //only using Dual LCD Mode
 #define FN_KEYTYPE      1 //168
 #define FN_ADCMONITOR   1 //516
 #define FN_TXONOFF      1 //58
+*/
 
 /*
 //Test Configuration  (88%)
@@ -134,8 +138,8 @@ extern byte I2C_LCD_SECOND_ADDRESS;     //only using Dual LCD Mode
 #define FN_TXONOFF      1 //58
 */
 
-/*
 //Recommended for Nextion, TJC LCD 88%
+//1.21: this list is on by default
 #define FN_BAND         1 //600
 #define FN_VFO_TOGGLE   1 //90
 #define FN_MODE         1 //318
@@ -158,7 +162,6 @@ extern byte I2C_LCD_SECOND_ADDRESS;     //only using Dual LCD Mode
 #define FN_KEYTYPE      0 //294
 #define FN_ADCMONITOR   0 //526 //not available with Nextion or Serial UI
 #define FN_TXONOFF      1 //70
-*/
 //==============================================================================
 // End of User Select Mode and Compil options
 //==============================================================================
