@@ -1,3 +1,14 @@
+#VERSION 1.21 (AJ6CU)
+----------------------------------------------------------------------------
+The last release of the 1.2 line, for the Arduino Nano Raduino, made for uBITX CEC Desktop. Changes from KD8CEC's 1.20:
+
+- Nextion build settings are the defaults: the radio's own S-meter sensor (USE_I2CSMETER off) and the "Recommended for Nextion, TJC LCD" feature list.
+- The Nextion serial line runs at 57600 baud (1.20 used 9600). A Nextion screen must be set to 57600 to match.
+- A Nextion-protocol PTT command (22) for digital modes: 1 = transmit, 0 = receive. The host repeats "22 1" every 2 s while transmitting; after 5 s without it the radio returns to receive.
+- The firmware reports itself as +v1.210. The EEPROM layout is unchanged, so backups of 1.20 settings restore as before.
+
+Set UBITX_BOARD_VERSION in ubitx.h before building: 4 for a uBITX V3 or V4, 5 for a V5 or V6.
+
 #IMPORTANT INFORMATION
 ----------------------------------------------------------------------------
 - Beta 0.26 and Beta 0.261, Beta 0.262, Beta 0.27 is complete test
