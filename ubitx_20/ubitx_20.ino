@@ -188,6 +188,14 @@ byte userCallsignLength = 0;    //7 : display callsign at system startup, 6~0 : 
  * Raduino needs to keep track of current state of the transceiver. These are a few variables that do it
  */
 boolean txCAT = false;        //turned on if the transmitting due to a CAT command
+#ifdef UBITX_DISPLAY_NEXTION
+//1.21: transmit started by the Nextion-protocol PTT command (22), for digital modes.
+//The host repeats "22 1" every 2 s while transmitting; without it for NEXTION_PTT_TIMEOUT ms
+//the radio goes back to receive (host crashed, cable pulled).
+#define NEXTION_PTT_TIMEOUT 5000
+byte nextionPTT = 0;
+unsigned long nextionPTTLastMs = 0;
+#endif
 char inTx = 0;                //it is set to 1 if in transmit mode (whatever the reason : cw, ptt or cat)
 char splitOn = 0;             //working split, uses VFO B as the transmit frequency
 char keyDown = 0;             //in cw mode, denotes the carrier is being transmitted
@@ -1458,6 +1466,35 @@ void checkAutoSaveFreqMode()
   }
 }
 
+#ifdef UBITX_DISPLAY_NEXTION
+//1.21: start or refresh (isOn = 1) or end (isOn = 0) a transmission keyed by the Nextion PTT command
+void nextionPTTControl(byte isOn)
+{
+  if (isOn)
+  {
+    nextionPTTLastMs = millis();
+    if (!inTx)
+    {
+      txCAT = true;           //so checkPTT() leaves the transmission alone, as for CAT PTT
+      nextionPTT = 1;
+      startTx(TX_SSB, 1);
+      if (!inTx)              //refused (TX lock or outside a ham band)
+      {
+        txCAT = false;
+        nextionPTT = 0;
+      }
+    }
+  }
+  else if (nextionPTT)
+  {
+    nextionPTT = 0;
+    txCAT = false;
+    if (inTx)
+      stopTx();
+  }
+}
+#endif
+
 void loop(){ 
   if (isCWAutoMode == 0){  //when CW AutoKey Mode, disable this process
     if (!txCAT)
@@ -1485,6 +1522,12 @@ void loop(){
       beforeIdle_ProcessTime = millis();
     }
   } //end of check TX Status
+
+#ifdef UBITX_DISPLAY_NEXTION
+  //1.21: keepalive for the Nextion PTT command
+  if (nextionPTT && (millis() - nextionPTTLastMs > NEXTION_PTT_TIMEOUT))
+    nextionPTTControl(0);
+#endif
 
   //we check CAT after the encoder as it might put the radio into TX
   Check_Cat(inTx? 1 : 0);
