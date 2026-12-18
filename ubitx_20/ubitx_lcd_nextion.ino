@@ -1046,7 +1046,7 @@ void SendUbitxData(void)
   EEPROM.get(EXTERNAL_DEVICE_OPT1, nextionDisplayOption); 
   SendCommandUL(CMD_DISP_OPTION2, nextionDisplayOption);
 
-  SendCommandStr(CMD_VERSION, (char *)("+v1.200")); //Version
+  SendCommandStr(CMD_VERSION, (char *)("+v1.210")); //Version (1.21: keep in step with FIRMWARE_VERSION_INFO in ubitx_20.ino)
   SendEEPromData(CMD_CALLSIGN, 0, userCallsignLength -1, 0);
 
   /*
