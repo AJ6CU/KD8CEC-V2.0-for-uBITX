@@ -7,7 +7,7 @@ The last release of the 1.2 line, for the Arduino Nano Raduino, made for uBITX C
 - A Nextion-protocol PTT command (22) for digital modes: 1 = transmit, 0 = receive. The host repeats "22 1" every 2 s while transmitting; after 5 s without it the radio returns to receive.
 - The firmware reports itself as +v1.210. The EEPROM layout is unchanged, so backups of 1.20 settings restore as before.
 
-Set UBITX_BOARD_VERSION in ubitx.h before building: 4 for a uBITX V3 or V4, 5 for a V5 or V6.
+UBITX_BOARD_VERSION in ubitx.h is 5 (uBITX V5 or V6) by default. Set it to 4 for a V3 or V4. A wrong value still builds and CW still works, but SSB is silent on transmit and receive.
 
 #IMPORTANT INFORMATION
 ----------------------------------------------------------------------------

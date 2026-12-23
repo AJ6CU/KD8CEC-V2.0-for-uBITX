@@ -23,7 +23,12 @@
 // Compile Option
 //==============================================================================
 //Ubitx Board Version
-#define UBITX_BOARD_VERSION 2           //v1 ~ v4 : 4, v5: 5
+//1.21: 5 by default (uBITX V5 and V6). SET 4 FOR A uBITX V3 OR V4.
+//The wrong value builds and runs, and CW still works, but SSB is silent on transmit
+//and receive: the SSB carrier is checked against the other board's range at start-up
+//and replaced (in RAM only), and the IF and low-pass filter relays are set for the
+//other board.
+#define UBITX_BOARD_VERSION 5           //v1 ~ v4 : 4, v5: 5
 
 //Depending on the type of LCD mounted on the uBITX, uncomment one of the options below.
 //You must select only one.
