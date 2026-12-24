@@ -138,6 +138,7 @@
   #define USE_I2C_EEPROM 
   #define USE_DIGITAL_ENCODER
   #define FUNCTIONS_ALL               //All features enabled
+  #define USE_TFT_STATUS              //TEMPORARY TEST: status on the V6 2.8" TFT (J1); see ubitx_tft_status.ino
 
 #endif
 

@@ -1720,6 +1720,10 @@ void setup()
   updateDisplay();
 //Serial.println("return from updating display"); //mjh)
 
+#ifdef USE_TFT_STATUS
+  tftStatusBegin();                 //TEMPORARY TEST: status on the V6 2.8" TFT
+#endif
+
 #ifdef ENABLE_FACTORYALIGN
   if (btnDown())
     factory_alignment();
@@ -1824,6 +1828,10 @@ void loop(){
 
   //we check CAT after the encoder as it might put the radio into TX
   Check_Cat(inTx? 1 : 0);
+
+#ifdef USE_TFT_STATUS
+  tftStatusUpdate();                //TEMPORARY TEST: redraws only what changed
+#endif
 
   //for SEND SW Serial
   #ifdef UBITX_DISPLAY_NEXTION
