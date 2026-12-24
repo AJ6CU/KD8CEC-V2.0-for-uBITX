@@ -316,6 +316,7 @@ byte L_displayOption2;            //byte displayOption2 (Reserve)
 #define TS_CMD_KEYTYPE       19 //Set KeyType
 
 #define TS_CMD_SWTRIG        21 //SW Action Trigger for WSPR and more
+#define TS_CMD_PTT           22 //PTT for digital modes (from 1.21). 1 = transmit (repeat every 2 s), 0 = receive
 #define TS_CMD_READMEM       31 //Read EEProm
 #define TS_CMD_WRITEMEM      32 //Write EEProm
 #define TS_CMD_LOOPBACK0     74 //Loopback1 (Response to Loopback Channgel)
@@ -1135,6 +1136,10 @@ void SWS_Process(void)
       else if (commandType == TS_CMD_SWTRIG)
       {
         TriggerBySW = 1;    //Action Trigger by Software
+      }
+      else if (commandType == TS_CMD_PTT)                     //PTT for digital modes (from 1.21)
+      {
+        nextionPTTControl(swr_buffer[commandStartIndex + 4] == 1);
       }
       else if (commandType == TS_CMD_READMEM ) //Read Mem
     
