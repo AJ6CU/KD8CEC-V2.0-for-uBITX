@@ -936,7 +936,9 @@ void SWS_Process(void)
         byte writeCheckSum   = swr_buffer[commandStartIndex + 7];
 
         //Check Checksum
-        if (writeCheckSum == (swr_buffer[commandStartIndex + 4] + swr_buffer[commandStartIndex + 5] + swr_buffer[commandStartIndex + 6]))
+        //1.21: the sum as a byte, as the host computes it (low + high + length) % 256 -- as an
+        //int it refused every write where the three add up to 256 or more (the CW BFO at 0x0FC)
+        if (writeCheckSum == (byte)(swr_buffer[commandStartIndex + 4] + swr_buffer[commandStartIndex + 5] + swr_buffer[commandStartIndex + 6]))
         //if (writeCheckSum == (swr_buffer[commandStartIndex + 4] + swr_buffer[commandStartIndex + 5] + writeLength))
         {
             //if (eepromIndex > 64) //Safe #1
