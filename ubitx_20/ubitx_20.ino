@@ -335,7 +335,7 @@ void setNextHamBandFreq(unsigned long f, int moveDirection)
 
 //mjh need to fix this one too to be integer???
 
-void saveBandFreqByIndex(unsigned long f, unsigned long mode, char bandIndex) {
+void saveBandFreqByIndex(unsigned long f, unsigned long mode, int bandIndex) {  //2.0: int, not char (see checkButton)
   if (bandIndex >= 0)
     //EEPROMTYPE.put(HAM_BAND_FREQS + 4 * bandIndex, (f & 0x3FFFFFFF) | (mode << 30) );
     EEPROMTYPE.put(HAM_BAND_FREQS + 4 * bandIndex, (f & 0x1FFFFFFF) | (mode << 29) );
@@ -728,7 +728,7 @@ void checkPTT(){
 }
 #ifdef EXTEND_KEY_GROUP1  
 void checkButton(){
-  char currentBandIndex = -1;
+  int currentBandIndex = -1;          //2.0: int, not char -- char is unsigned on the Pico, so -1 became 255 and ">= 0" was always true
   
   //only if the button is pressed
   int keyStatus = getBtnStatus();

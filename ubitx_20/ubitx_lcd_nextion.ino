@@ -968,7 +968,7 @@ void SWS_Process(void)
       }
       else if (commandType == TS_CMD_BAND)
       {
-        char currentBandIndex = -1;
+        int currentBandIndex = -1;    //2.0: int, not char -- char is unsigned on the Pico (-1 became 255)
         if (tuneTXType == 2 || tuneTXType == 3 || tuneTXType == 102 || tuneTXType == 103) 
         {  //only ham band move
           currentBandIndex = getIndexHambanBbyFreq(frequency);

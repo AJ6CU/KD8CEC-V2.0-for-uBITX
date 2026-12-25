@@ -72,7 +72,7 @@ void menuBand(int btn){
   }
   printLineF2(F("Press to confirm"));
   
-  char currentBandIndex = -1;
+  int currentBandIndex = -1;          //2.0: int, not char -- char is unsigned on the Pico (-1 became 255)
   //Save Band Information
   if (tuneTXType == 2 || tuneTXType == 3 || tuneTXType == 102 || tuneTXType == 103) { //only ham band move
     //Get Now Band Index
