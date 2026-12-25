@@ -693,7 +693,7 @@
 #define STRINGIFY(s) #s                     //Used to get the string 
                                             //e.g., STRINGIFY(ENC_A) will return the string ENC_A
                                             
-#define conv2BytesToInt32(lsb,msb) (int)((int16_t)((msb<<8) + lsb));
+#define conv2BytesToInt32(lsb,msb) (int)((int16_t)((msb<<8) + lsb))    //2.0: no ";" -- a macro used as a value must not end the statement
 // 
 // originally it was the following line. But becausee Nano's do arithmatic strangly, this failed
 // perhaps a new compiler issue. Have to cast everything first and then you can add them
