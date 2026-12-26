@@ -840,6 +840,8 @@ void sendResponseData(int protocolType, unsigned long startFreq, unsigned int se
 
 #ifdef USE_I2CSMETER 
         readedValue = GetI2CSmeterValue(I2CMETER_UNCALCS);
+#elif defined(USE_SDR_SMETER)
+        readedValue = 0;            //2.0: no sensor on the radio
 #else
   
         //ADC
@@ -1261,6 +1263,8 @@ void idle_process()
   {
 #ifdef USE_I2CSMETER 
     scaledSMeter = GetI2CSmeterValue(I2CMETER_CALCS);
+#elif defined(USE_SDR_SMETER)
+    scaledSMeter = 0;               //2.0: the S-meter is the SDR's; nothing to read here
 #else
     int newSMeter;
     

@@ -1,5 +1,5 @@
 /**************************************************************************
-  TEMPORARY TEST (2.0): a write-only status display on the uBITX V6's
+  2.0: a write-only status display on the uBITX V6's
   2.8" SPI TFT (ILI9341), as on the Pico Raduino Rev 10's J1 connector.
 
   It shows a hello line, the dial frequency, the mode, the VFO and RX/TX.
@@ -18,12 +18,13 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_ILI9341.h>
 
-#define TFTS_DC        8
-#define TFTS_CS        17
-#define TFTS_TOUCH_CS  9
-#define TFTS_SCK       18
-#define TFTS_MOSI      19
-#define TFTS_MISO      16
+//The pins are set in ubitx.h (Pico section), where the Settings Editor's build info reads them too
+#define TFTS_DC        TFT_STATUS_DC
+#define TFTS_CS        TFT_STATUS_CS
+#define TFTS_TOUCH_CS  TFT_STATUS_TOUCH_CS
+#define TFTS_SCK       TFT_STATUS_SCK
+#define TFTS_MOSI      TFT_STATUS_MOSI
+#define TFTS_MISO      TFT_STATUS_MISO
 #define TFTS_SPI_HZ    16000000UL   //slower than the panel allows, kinder to the receiver
 #define TFTS_POLL_MS   100
 

@@ -1158,6 +1158,23 @@ void updateExtEEPROM()
 
   writeStringToEEPROM(EXT_SOFTWARESERIAL_TX_PIN, GETDEFINEDVALUE(SOFTWARESERIAL_TX_PIN), 5); 
 
+  //2.0: the auxiliary display and its pins (blank without one)
+  EEPROMTYPE.write(EXT_AUX_DISPLAY, AUX_DISPLAY);
+#ifdef USE_TFT_STATUS
+  writeStringToEEPROM(EXT_TFT_CS, GETDEFINEDVALUE(TFT_STATUS_CS), 5);
+  writeStringToEEPROM(EXT_TFT_DC, GETDEFINEDVALUE(TFT_STATUS_DC), 5);
+  writeStringToEEPROM(EXT_TFT_SCK, GETDEFINEDVALUE(TFT_STATUS_SCK), 5);
+  writeStringToEEPROM(EXT_TFT_MOSI, GETDEFINEDVALUE(TFT_STATUS_MOSI), 5);
+  writeStringToEEPROM(EXT_TFT_MISO, GETDEFINEDVALUE(TFT_STATUS_MISO), 5);
+  writeStringToEEPROM(EXT_TFT_TOUCH_CS, GETDEFINEDVALUE(TFT_STATUS_TOUCH_CS), 5);
+#else
+  writeStringToEEPROM(EXT_TFT_CS, "", 5);
+  writeStringToEEPROM(EXT_TFT_DC, "", 5);
+  writeStringToEEPROM(EXT_TFT_SCK, "", 5);
+  writeStringToEEPROM(EXT_TFT_MOSI, "", 5);
+  writeStringToEEPROM(EXT_TFT_MISO, "", 5);
+  writeStringToEEPROM(EXT_TFT_TOUCH_CS, "", 5);
+#endif
 }
 
 
@@ -1737,7 +1754,7 @@ void setup()
 //Serial.println("return from updating display"); //mjh)
 
 #ifdef USE_TFT_STATUS
-  tftStatusBegin();                 //TEMPORARY TEST: status on the V6 2.8" TFT
+  tftStatusBegin();                 //status on the V6 2.8" TFT
 #endif
 
 #ifdef ENABLE_FACTORYALIGN
@@ -1849,7 +1866,7 @@ void loop(){
   Check_Cat(inTx? 1 : 0);
 
 #ifdef USE_TFT_STATUS
-  tftStatusUpdate();                //TEMPORARY TEST: redraws only what changed
+  tftStatusUpdate();                //status TFT: redraws only what changed
 #endif
 
   //for SEND SW Serial

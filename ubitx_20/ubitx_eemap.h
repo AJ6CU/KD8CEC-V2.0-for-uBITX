@@ -245,6 +245,15 @@
 #define EXT_SOFTWARESERIAL_RX_PIN 1140 //5 byte Pin name using processor pin def. space filled on right
 #define EXT_SOFTWARESERIAL_TX_PIN 1145 //5 byte Pin name using processor pin def. space filled on right
 
+//2.0: the auxiliary display (the status TFT), for the Settings Editor's System Info
+#define EXT_AUX_DISPLAY       1150  // 1 byte. 1=None, 2=Status TFT 2.8" SPI (ILI9341)
+#define EXT_TFT_CS            1151  // 5 byte. Pin name using processor pin def. space filled on right (blank if none)
+#define EXT_TFT_DC            1156  // 5 byte.
+#define EXT_TFT_SCK           1161  // 5 byte.
+#define EXT_TFT_MOSI          1166  // 5 byte.
+#define EXT_TFT_MISO          1171  // 5 byte.
+#define EXT_TFT_TOUCH_CS      1176  // 5 byte. (ends at 1180)
+
 
 
 #endif    //end of if header define

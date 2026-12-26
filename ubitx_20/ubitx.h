@@ -146,7 +146,21 @@
   //#define SAVE_OPERATING_STATE
   #define USE_DIGITAL_ENCODER
   #define FUNCTIONS_ALL               //All features enabled
-  #define USE_TFT_STATUS              //TEMPORARY TEST: status on the V6 2.8" TFT (J1); see ubitx_tft_status.ino
+  //Status (frequency, mode, VFO, RX/TX) on the V6's 2.8" SPI TFT (ILI9341), on the Pico Raduino
+  //Rev 10's J1, beside the Nextion (or uBITX CEC Desktop); see ubitx_tft_status.ino. Write-only:
+  //the touch chip is held off the bus, reset is tied to 3.3 V. Comment out for no TFT.
+  #define USE_TFT_STATUS
+  #define TFT_STATUS_CS        17     //SPI0
+  #define TFT_STATUS_DC        8
+  #define TFT_STATUS_SCK       18
+  #define TFT_STATUS_MOSI      19
+  #define TFT_STATUS_MISO      16
+  #define TFT_STATUS_TOUCH_CS  9      //held high
+  //2.0: THE S-METER COMES FROM THE SDR (uBITX CEC Desktop shows its signal report). No sensor
+  //on the radio and no second Nano, so neither is read.
+  #undef USE_I2CSMETER
+  #undef USE_ANALOG_SMETER
+  #define USE_SDR_SMETER
 
 #endif
 
@@ -398,8 +412,18 @@
   #define S_METER 1
 #elif defined(USE_ANALOG_SMETER)
   #define S_METER 2
+#elif defined(USE_SDR_SMETER)          //2.0: from the SDR, nothing read on the radio
+  #define S_METER 4
 #else
   #define S_METER 3
+#endif
+
+//2.0: an auxiliary display beside the main one, for the Settings Editor (EXT_AUX_DISPLAY):
+//1 none, 2 the status TFT (2.8" SPI, ILI9341)
+#ifdef USE_TFT_STATUS
+  #define AUX_DISPLAY 2
+#else
+  #define AUX_DISPLAY 1
 #endif
 
 //==============================================================================
