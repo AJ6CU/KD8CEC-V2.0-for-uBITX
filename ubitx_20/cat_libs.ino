@@ -342,6 +342,9 @@ void WriteEEPRom(void)  //for remove warning
             CPU_CCP = CCP_IOREG_gc;
             RSTCTRL.SWRR = RSTCTRL_SWRE_bm;
         #elif defined(RASPBERRYPIPICO)
+          #ifdef USE_FLASH_EEPROM
+            EEPROMTYPE.commitNow();   //2.0 step 7: nothing asked for is lost to the reboot
+          #endif
             rp2040.reboot();
         #else
             asm volatile ("  jmp 0");

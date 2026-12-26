@@ -56,6 +56,10 @@
   #include <SparkFun_External_EEPROM.h>  //https://github.com/sparkfun/SparkFun_External_EEPROM_Arduino_Library
   ExternalEEPROM I2C_EEPROM;
 
+#elif defined(USE_FLASH_EEPROM)          //2.0 step 7: the Pico's flash
+  #include "ubitx_flash_eeprom.h"
+  FlashEEPROMClass FLASH_EEPROM;
+
 #else
    #include <EEPROM.h>   //standard EEPROM library
 #endif
@@ -151,7 +155,11 @@ byte vfoA_mode_eeprom, vfoB_mode_eeprom;  //for protect eeprom life
 
 //KD8CEC
 //for AutoSave and protect eeprom life
-byte saveIntervalSec = 10;  //second
+#if defined(USE_FLASH_EEPROM) && defined(SAVE_OPERATING_STATE)
+uint16_t saveIntervalSec = 300;  //2.0 step 7: 5 minutes of rest before the VFOs go to flash
+#else
+uint16_t saveIntervalSec = 10;  //second
+#endif
 unsigned long saveCheckTime = 0;
 unsigned long saveCheckFreq = 0;
 
@@ -338,7 +346,7 @@ void setNextHamBandFreq(unsigned long f, int moveDirection)
 void saveBandFreqByIndex(unsigned long f, unsigned long mode, int bandIndex) {  //2.0: int, not char (see checkButton)
   if (bandIndex >= 0)
     //EEPROMTYPE.put(HAM_BAND_FREQS + 4 * bandIndex, (f & 0x3FFFFFFF) | (mode << 30) );
-    EEPROMTYPE.put(HAM_BAND_FREQS + 4 * bandIndex, (f & 0x1FFFFFFF) | (mode << 29) );
+    STATE_PUT(HAM_BAND_FREQS + 4 * bandIndex, (f & 0x1FFFFFFF) | (mode << 29) );   //2.0 step 7: operating state
 }
 
 /*
@@ -793,7 +801,7 @@ void checkButton(){
         if (++tuneStepIndex > 5)
           tuneStepIndex = 1;
   
-        EEPROMTYPE.put(TUNING_STEP, tuneStepIndex);
+        STATE_PUT(TUNING_STEP, tuneStepIndex);      //2.0 step 7: operating state
         printLine2ClearAndUpdate();
         break;
 
@@ -945,12 +953,12 @@ void storeFrequencyAndMode(byte saveType)
   if (saveType == 0 || saveType == 1) //vfoA
   {
       if (vfoA != vfoA_eeprom) {
-        EEPROMTYPE.put(VFO_A, vfoA);
+        STATE_PUT(VFO_A, vfoA);
         vfoA_eeprom = vfoA;
       }
       
       if (vfoA_mode != vfoA_mode_eeprom) {
-        EEPROMTYPE.put(VFO_A_MODE, vfoA_mode);
+        STATE_PUT(VFO_A_MODE, vfoA_mode);
         vfoA_mode_eeprom = vfoA_mode;
       }
   }
@@ -958,12 +966,12 @@ void storeFrequencyAndMode(byte saveType)
   if (saveType == 0 || saveType == 2) //vfoB
   {
       if (vfoB != vfoB_eeprom) {
-        EEPROMTYPE.put(VFO_B, vfoB);
+        STATE_PUT(VFO_B, vfoB);
         vfoB_eeprom = vfoB;
       }
       
       if (vfoB_mode != vfoB_mode_eeprom) {
-          EEPROMTYPE.put(VFO_B_MODE, vfoB_mode);
+          STATE_PUT(VFO_B_MODE, vfoB_mode);
           vfoB_mode_eeprom = vfoB_mode;
       }
   }
@@ -1060,7 +1068,9 @@ void writeStringToEEPROM(int location, String aString, int totalChars)
     else {
       EEPROMTYPE.write(location+i, ' ');
     }
+#ifndef USE_FLASH_EEPROM
   delay(50);          //required to ensure writing of last byte is completed.
+#endif
 }
 
 void updateExtEEPROM()
@@ -1635,14 +1645,20 @@ void setup()
   */
 
 //Serial.begin(38400);  
-#ifdef USE_I2C_EEPROM
-  #ifdef RASPBERRYPIPICO          // wire requires specifying SDA/SCL pins on PICO
-    Wire.setSDA(SDA_PIN);
-    Wire.setSCL(SCL_PIN);
-  #endif
+  //2.0 step 7: the Pico's I2C pins are set whether or not the EEPROM is on I2C -- the Si5351
+  //is on the same bus, and its own Wire.begin() would otherwise take the default pins.
+#ifdef RASPBERRYPIPICO          // wire requires specifying SDA/SCL pins on PICO
+  Wire.setSDA(SDA_PIN);
+  Wire.setSCL(SCL_PIN);
+#endif
+#if defined(USE_I2C_EEPROM) || defined(RASPBERRYPIPICO)
   Wire.begin(); 
   Wire.setClock(400000);      // Set wire protocol to fast clock instead of slow 100000
+#endif
+#ifdef USE_I2C_EEPROM
   EEPROMTYPE.begin(I2C_EEPROM_ADDR,Wire);
+#elif defined(USE_FLASH_EEPROM)
+  EEPROMTYPE.begin(MAXEEPROMSIZE);   //2.0 step 7: the RAM image of the flash sector
 #endif
 
   //Load I2C LCD Address for I2C LCD 
@@ -1792,6 +1808,9 @@ void nextionPTTControl(byte isOn)
 #endif
 
 void loop(){ 
+#ifdef USE_FLASH_EEPROM
+  EEPROMTYPE.service(inTx);   //2.0 step 7: commit 2 s after the last change, never while transmitting
+#endif
 
   if (isCWAutoMode == 0){  //when CW AutoKey Mode, disable this process
     if (!txCAT)

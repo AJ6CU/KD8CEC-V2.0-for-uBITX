@@ -135,7 +135,15 @@
 #elif defined(RASPBERRYPIPICO)
   #define PROCESSOR 7
   #define INTEGERS_ARE_32_BIT
-  #define USE_I2C_EEPROM 
+  //2.0 step 7: settings in the Pico's own flash (EEPROM emulation), no 24C256 (U4) needed.
+  //For a board that still uses U4, comment out USE_FLASH_EEPROM and uncomment USE_I2C_EEPROM.
+  //#define USE_I2C_EEPROM
+  #define USE_FLASH_EEPROM
+  //Save the operating state -- VFO A/B frequency and mode, the last spot on each band, the
+  //tuning step -- to flash. Off by default: the Pico is used with uBITX CEC Desktop, which
+  //restarts the radio at connect, keeps its own band memory and restores VFO A/B. On, for a
+  //radio used on its own, it is saved after the dial has rested for 5 minutes.
+  //#define SAVE_OPERATING_STATE
   #define USE_DIGITAL_ENCODER
   #define FUNCTIONS_ALL               //All features enabled
   #define USE_TFT_STATUS              //TEMPORARY TEST: status on the V6 2.8" TFT (J1); see ubitx_tft_status.ino
@@ -407,9 +415,21 @@
 #ifdef USE_I2C_EEPROM
   #define EEPROM_TYPE 2
   #define EEPROMTYPE  I2C_EEPROM
+#elif defined(USE_FLASH_EEPROM)       //2.0 step 7: the Pico's flash, see ubitx_flash_eeprom.h
+  #define EEPROM_TYPE 1
+  #define EEPROMTYPE  FLASH_EEPROM
 #else
   #define EEPROM_TYPE 1
   #define EEPROMTYPE  EEPROM
+#endif
+
+//2.0 step 7: the operating state (VFOs, band spots, tuning step). Saved as before everywhere
+//except the flash build, where SAVE_OPERATING_STATE decides; when off, it is kept in the RAM
+//image for the session (the band keys still return to each band's spot) but asks for no commit.
+#if defined(USE_FLASH_EEPROM) && !defined(SAVE_OPERATING_STATE)
+  #define STATE_PUT(address, value) EEPROMTYPE.putQuiet(address, value)
+#else
+  #define STATE_PUT(address, value) EEPROMTYPE.put(address, value)
 #endif
 
 

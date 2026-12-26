@@ -1122,7 +1122,7 @@ void doMenu(){
       }
     } //end of while
 
-    EEPROMTYPE.put(TUNING_STEP, tuneStepIndex);
+    STATE_PUT(TUNING_STEP, tuneStepIndex);       //2.0 step 7: operating state
     delay_background(500, 0);
     printLine2ClearAndUpdate();
     return;
