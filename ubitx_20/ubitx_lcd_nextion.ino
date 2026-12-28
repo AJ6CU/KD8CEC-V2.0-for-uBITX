@@ -741,7 +741,12 @@ int spectrumScanCount = 100;  //Maximum 200
 unsigned int spectrumIncStep = 1000;   //Increaase Step
 extern uint8_t receivedCommandLength;
 extern void SWSerial_Read(uint8_t * receive_cmdBuffer);
-uint8_t swr_buffer[20];
+//1.21: AS BIG AS THE RECEIVE BUFFER (35, _SS_MAX_RX_BUFF). SWSerial_Read copies the whole
+//command in, and a write is 11 bytes plus its data (the protocol allows 23): 20 bytes
+//let anything over 9 run on into the variables after this one (seen as VFO modes, the
+//tuning step and the frequency turned to garbage by a 20-byte band-table write).
+#define SWR_BUFFER_SIZE 35
+uint8_t swr_buffer[SWR_BUFFER_SIZE];
 
 //SoftwareSerial_Process
 void SWS_Process(void)
@@ -934,6 +939,11 @@ void SWS_Process(void)
         uint16_t eepromIndex = *(uint16_t *)(&swr_buffer[commandStartIndex + 4]);
         byte writeLength     = swr_buffer[commandStartIndex + 6];
         byte writeCheckSum   = swr_buffer[commandStartIndex + 7];
+
+        //1.21: no more data than arrived -- a write claiming more is refused (-2), not taken
+        //from whatever lies past the command in the buffer.
+        if (commandStartIndex + 8 + writeLength > comandLength - 3)   // 3: the 0xFF 0xFF 0x73 ending
+          writeCheckSum = ~(byte)(swr_buffer[commandStartIndex + 4] + swr_buffer[commandStartIndex + 5] + swr_buffer[commandStartIndex + 6]);
 
         //Check Checksum
         //1.21: the sum as a byte, as the host computes it (low + high + length) % 256 -- as an
