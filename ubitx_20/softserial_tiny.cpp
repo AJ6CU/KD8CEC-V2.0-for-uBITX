@@ -205,7 +205,7 @@ void softSerail_Recv()
           receiveIndex = 0;
           ffCount = 0;
         }
-        else if (receiveIndex > _SS_MAX_RX_BUFF)
+        else if (receiveIndex >= _SS_MAX_RX_BUFF)   //2.0: >=, or the next byte is stored one past the end
         {
           //Buffer Overflow
           receiveIndex = 0;
