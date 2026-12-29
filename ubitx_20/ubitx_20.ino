@@ -73,7 +73,7 @@
 // the second oscillator should ideally be at 57 MHz, however, the crystal filter's center frequency 
 // is shifted down a little due to the loading from the impedance matching L-networks on either sides
 
-#if UBITX_BOARD_VERSION == 5
+#if UBITX_BOARD_VERSION >= 5   //FIX (2026-12-29): a V6 (6) is a V5 here, not a V3/V4
 //For Test  //45005000
   //#define SECOND_OSC_USB (56064200l)
   //#define SECOND_OSC_LSB (33945800l) 
@@ -387,7 +387,7 @@ void setTXFilters(unsigned long freq){
   } //end of for
 #else
   
-  #if UBITX_BOARD_VERSION == 5
+  #if UBITX_BOARD_VERSION >= 5   //FIX (2026-12-29): a V6 (6) is a V5 here, not a V3/V4
     if (freq > 21000000L){  // the default filter is with 35 MHz cut-off
       digitalWrite(TX_LPF_A, 0);
       digitalWrite(TX_LPF_B, 0);
@@ -511,7 +511,7 @@ void setFrequency(unsigned long f){
       moveFrequency = (f % 1000000);
     }
 
-#if UBITX_BOARD_VERSION == 5    
+#if UBITX_BOARD_VERSION >= 5   //FIX (2026-12-29): a V6 (6) is a V5 here, not a V3/V4    
     si5351bx_setfreq(2, 45002000 + if1AdjustValue + f);
     si5351bx_setfreq(1, 45002000 
       + if1AdjustValue 
@@ -955,6 +955,56 @@ unsigned int byteToSteps(byte srcByte) {
 
 
 /**
+ * FIX (2026-12-29): FIRST-BOOT DEFAULTS, STORED. On a fresh chip the checks in
+ * initSettings put working values in RAM only: the EEPROM kept 0xFF in 0~63 and 0
+ * elsewhere, the Settings Editor and the app showed those, and the factory backup
+ * (65~96) was taken from them. Called once, when the firmware ID is first written:
+ * every value in 0~31 the firmware would not accept gets its default -- a
+ * calibration already there is kept -- and the cleared area gets the CW BFO (the
+ * SSB BFO's value), the VFO modes and the CW delays. The factory backup then copies
+ * these.
+ */
+#if UBITX_BOARD_VERSION >= 5
+  #define BFO_LOWEST  11048000ul
+  #define BFO_HIGHEST 11060000ul
+#else
+  #define BFO_LOWEST  11990000ul
+  #define BFO_HIGHEST 12010000ul
+#endif
+void storeFirstBootDefaults(){
+  int32_t cal;
+  uint32_t u;
+  uint16_t w;
+  EEPROM.get(MASTER_CAL, cal);
+  if (cal == -1 || cal < -500000 || cal > 500000)
+    EEPROM.put(MASTER_CAL, (int32_t)0);
+  EEPROM.get(USB_CAL, u);
+  if (u < BFO_LOWEST || u > BFO_HIGHEST)
+    EEPROM.put(USB_CAL, (uint32_t)INIT_USB_FREQ);
+  EEPROM.get(VFO_A, u);
+  if (u < 3500000ul || u > 35000000ul)
+    EEPROM.put(VFO_A, (uint32_t)7150000ul);
+  EEPROM.get(VFO_B, u);
+  if (u < 3500000ul || u > 35000000ul)
+    EEPROM.put(VFO_B, (uint32_t)14150000ul);
+  EEPROM.get(CW_SIDETONE, u);
+  if (u < 100 || u > 2000)
+    EEPROM.put(CW_SIDETONE, (uint32_t)800);
+  EEPROM.get(CW_SPEED, w);
+  if (w < 10 || w > 1000)
+    EEPROM.put(CW_SPEED, (uint16_t)100);
+  w = EEPROM.read(I2C_ADDR_SI5351);
+  if (w < 0x10 || w > 0xF0)
+    EEPROM.write(I2C_ADDR_SI5351, 0x60);
+  EEPROM.get(USB_CAL, u);
+  EEPROM.put(CW_CAL, u);
+  EEPROM.write(VFO_A_MODE, 2);    //LSB
+  EEPROM.write(VFO_B_MODE, 3);    //USB
+  EEPROM.write(CW_DELAY, 60);
+  EEPROM.write(CW_START, 50);
+}
+
+/**
  * The settings are read from EEPROM. The first time around, the values may not be 
  * present or out of range, in this case, some intelligent defaults are copied into the 
  * variables.
@@ -990,6 +1040,15 @@ void initSettings(){
     EEPROM.write(FIRMWAR_ID_ADDR, 0x59);
     EEPROM.write(FIRMWAR_ID_ADDR + 1, 0x58);
     EEPROM.write(FIRMWAR_ID_ADDR + 2, 0x68);
+
+    //FIX (2026-12-29): defaults stored, and read again
+    storeFirstBootDefaults();
+    EEPROM.get(MASTER_CAL, calibration);
+    EEPROM.get(USB_CAL, usbCarrier);
+    EEPROM.get(VFO_A, vfoA);
+    EEPROM.get(VFO_B, vfoB);
+    EEPROM.get(CW_SIDETONE, sideTone);
+    EEPROM.get(CW_SPEED, cwSpeed);
   }
   
   //Version Write for Memory Management Software
@@ -1235,8 +1294,14 @@ void initSettings(){
   if (vfoB_mode < 2)
     vfoB_mode = 3;
 
+  //FIX (2026-12-29): and above the modes there are (a fresh Pico reported '/')
+  if (vfoA_mode > 6)
+    vfoA_mode = 2;
+  if (vfoB_mode > 6)
+    vfoB_mode = 3;
 
-#if UBITX_BOARD_VERSION == 5
+
+#if UBITX_BOARD_VERSION >= 5   //FIX (2026-12-29): a V6 (6) is a V5 here, not a V3/V4
   //original code with modified by kd8cec
   if (usbCarrier > 11060000l || usbCarrier < 11048000l)
     usbCarrier = 11052000l;
