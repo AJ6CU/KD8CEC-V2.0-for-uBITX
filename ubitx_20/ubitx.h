@@ -164,7 +164,7 @@ extern byte I2C_LCD_SECOND_ADDRESS;     //only using Dual LCD Mode
 #define FN_VFOTOMEM     0 //276
 #define FN_MEMTOVFO     0 //234
 #define FN_MEMORYKEYER  1 //168
-#define FN_WSPR         1 //1130
+#define FN_WSPR         0 //1130  1.21: off -- not supported; frees 1,206 bytes of flash and 204 of RAM
 #define FN_SDRMODE      1 //70
 #define FN_CALIBRATION  0 //790
 #define FN_CARRIER      0 //500
