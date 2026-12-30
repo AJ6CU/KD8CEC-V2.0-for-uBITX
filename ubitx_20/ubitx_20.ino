@@ -714,6 +714,14 @@ void checkButton(){
     
   if (keyStatus == FKEY_PRESS)  //Menu Key
   {
+#ifdef NO_FKEY_MENU
+    //1.21: ignored -- see NO_FKEY_MENU in ubitx.h; wait for the button to go up
+    while (btnDown()) {
+      delay(10);
+      Check_Cat(0);
+    }
+    return;
+#endif
     //for touch screen
 #ifdef USE_SW_SERIAL
     SetSWActivePage(1);
@@ -812,7 +820,9 @@ void checkButton(){
   if (!btnDown()) //debounce
     return;
  
+#ifndef NO_FKEY_MENU
   doMenu();
+#endif
   
   //wait for the button to go up again
   while(btnDown()) {
