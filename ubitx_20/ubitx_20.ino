@@ -1821,6 +1821,9 @@ void setup()
 #ifdef USE_TFT_STATUS
   tftStatusBegin();                 //status on the V6 2.8" TFT
 #endif
+#ifdef USE_LCD_STATUS
+  lcdStatusBegin();                 //status on an I2C character LCD
+#endif
 
 #ifdef ENABLE_FACTORYALIGN
   if (btnDown())
@@ -1932,6 +1935,9 @@ void loop(){
 
 #ifdef USE_TFT_STATUS
   tftStatusUpdate();                //status TFT: redraws only what changed
+#endif
+#ifdef USE_LCD_STATUS
+  lcdStatusUpdate();                //status LCD: redraws only what changed
 #endif
 
   //for SEND SW Serial

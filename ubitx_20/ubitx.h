@@ -156,6 +156,13 @@
   #define TFT_STATUS_MOSI      19
   #define TFT_STATUS_MISO      16
   #define TFT_STATUS_TOUCH_CS  9      //held high
+  //Or, instead of the TFT, status on a character LCD with an I2C backpack (PCF8574) on the
+  //Si5351's bus (GP20/GP21); see ubitx_lcd_status.ino. Its address is the Settings Editor's
+  //I2C LCD address (0x27 when not set). One or the other: comment out USE_TFT_STATUS above.
+  //THE PICO'S PINS AREN'T 5 V TOLERANT: a backpack pulling SDA/SCL up to 5 V needs a level shifter.
+  //#define USE_LCD_STATUS
+  #define LCD_STATUS_1602             //16 x 2
+  //#define LCD_STATUS_2004           //20 x 4
   //2.0: THE S-METER COMES FROM THE SDR (uBITX CEC Desktop shows its signal report). No sensor
   //on the radio and no second Nano, so neither is read.
   #undef USE_I2CSMETER
@@ -419,9 +426,13 @@
 #endif
 
 //2.0: an auxiliary display beside the main one, for the Settings Editor (EXT_AUX_DISPLAY):
-//1 none, 2 the status TFT (2.8" SPI, ILI9341)
+//1 none, 2 the status TFT (2.8" SPI, ILI9341), 3 a status LCD 16 x 2 (I2C), 4 a status LCD 20 x 4 (I2C)
 #ifdef USE_TFT_STATUS
   #define AUX_DISPLAY 2
+#elif defined(USE_LCD_STATUS) && defined(LCD_STATUS_2004)
+  #define AUX_DISPLAY 4
+#elif defined(USE_LCD_STATUS)
+  #define AUX_DISPLAY 3
 #else
   #define AUX_DISPLAY 1
 #endif
