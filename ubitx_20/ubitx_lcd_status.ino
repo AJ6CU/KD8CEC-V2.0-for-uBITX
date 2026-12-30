@@ -70,8 +70,11 @@ static void lcdsExpander(uint8_t data)
   Wire.endTransmission();
 }
 
+//The data and RS settle first with EN low, then EN is pulsed: the HD44780
+//needs RS set before EN rises (as KD8CEC's own I2C LCD code does it)
 static void lcdsNibble(uint8_t data)
 {
+  lcdsExpander(data & ~LCDS_EN);
   lcdsExpander(data | LCDS_EN);
   delayMicroseconds(1);
   lcdsExpander(data & ~LCDS_EN);
@@ -158,6 +161,12 @@ static void lcdsDrawTx(char tx)
 //Called at the end of setup(): the Si5351's start-up has already begun Wire.
 void lcdStatusBegin(void)
 {
+  //setup() reads the I2C LCD address only for KD8CEC's own LCD display types
+  //(USE_I2C_LCD), so with the Nextion it is read here
+  EEPROMTYPE.get(I2C_LCD_MASTER, I2C_LCD_MASTER_ADDRESS);
+  if (I2C_LCD_MASTER_ADDRESS < 0x10 || I2C_LCD_MASTER_ADDRESS > 0xF0)
+    I2C_LCD_MASTER_ADDRESS = I2C_LCD_MASTER_ADDRESS_DEFAULT;
+
   LCDS_SLOW();
   Wire.beginTransmission(I2C_LCD_MASTER_ADDRESS);
   lcdsPresent = (Wire.endTransmission() == 0);
