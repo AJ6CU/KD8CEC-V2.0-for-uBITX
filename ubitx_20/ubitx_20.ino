@@ -1500,6 +1500,10 @@ void setup()
   
   updateDisplay();
 
+#ifdef USE_LCD_STATUS
+  lcdStatusBegin();                 //status on an I2C character LCD
+#endif
+
 #ifdef ENABLE_FACTORYALIGN
   if (btnDown())
     factory_alignment();
@@ -1596,6 +1600,10 @@ void loop(){
 
   //we check CAT after the encoder as it might put the radio into TX
   Check_Cat(inTx? 1 : 0);
+
+#ifdef USE_LCD_STATUS
+  lcdStatusUpdate();                //status LCD: redraws only what changed
+#endif
 
   //for SEND SW Serial
   #ifdef USE_SW_SERIAL

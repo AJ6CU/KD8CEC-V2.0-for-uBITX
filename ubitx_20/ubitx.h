@@ -39,6 +39,14 @@
 //#define UBITX_DISPLAY_LCD2004I        //I2C type 24 x 04 LCD
 #define UBITX_DISPLAY_NEXTION         //NEXTION LCD
 
+//1.21: a status display (frequency, mode, VFO, RX/TX) on a character LCD with an I2C
+//backpack (PCF8574), beside the Nextion protocol (uBITX CEC Desktop); see ubitx_lcd_status.ino.
+//Its address is the Settings Editor's I2C LCD address (0x27 when not set). Uncomment to use,
+//and pick the size.
+//#define USE_LCD_STATUS
+#define LCD_STATUS_1602               //16 x 2
+//#define LCD_STATUS_2004             //20 x 4
+
 //#define UBITX_DISPLAY_NEXTION_SAFE      //Only EEProm Write 770~775
 #define I2C_LCD_MASTER_ADDRESS_DEFAULT  0x27     //0x27  //DEFAULT, if Set I2C Address by uBITX Manager, read from EEProm
 #define I2C_LCD_SECOND_ADDRESS_DEFAULT  0x3F     //0x27  //only using Dual LCD Mode
