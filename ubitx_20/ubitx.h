@@ -146,6 +146,12 @@
   //#define USE_LCD_STATUS
   #define LCD_STATUS_1602             //16 x 2
   //#define LCD_STATUS_2004           //20 x 4
+  //The S-meter comes from the SDR (uBITX CEC Desktop shows its signal report), as on the Pico:
+  //no second Nano on the I2C bus is asked for one. For the Raduino's own S-meter sensor (A7)
+  //instead, replace these three lines with #define USE_ANALOG_SMETER (and #undef USE_I2CSMETER).
+  #undef USE_I2CSMETER
+  #undef USE_ANALOG_SMETER
+  #define USE_SDR_SMETER
 
 #elif defined(TEENSY)
   #define PROCESSOR 6
