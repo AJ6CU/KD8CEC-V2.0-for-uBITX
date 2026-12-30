@@ -55,8 +55,8 @@
 #define LCDS_BACKLIGHT 0x08
 #define LCDS_POLL_MS   100
 
-//The Pico's bus runs at 400 kHz for the Si5351 (Wire.setClock in setup)
-#ifdef RASPBERRYPIPICO
+//The bus runs at 400 kHz on the Pico and wherever the EEPROM is on I2C (Wire.setClock in setup)
+#if defined(RASPBERRYPIPICO) || defined(USE_I2C_EEPROM)
   #define LCDS_SLOW()   Wire.setClock(100000)
   #define LCDS_FAST()   Wire.setClock(400000)
 #else

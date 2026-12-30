@@ -60,6 +60,7 @@
 //#define NANOBLE
 //#define NANORP2040
 //#define TEENSY
+//#define NANOR4                //2.0: Arduino Nano R4 (Renesas RA4M1) in a Nano Raduino; see its section below
 //#define TEENSY41
 #define RASPBERRYPIPICO
 
@@ -125,6 +126,27 @@
   #define FUNCTIONS_ALL               //All features enabled
 
 
+#elif defined(NANOR4)
+  //2.0: the Arduino Nano R4 (Renesas RA4M1, 48 MHz, 5 V I/O) in a Nano Raduino (V3-V6),
+  //such as the "uBITX V3-V6 Raduino Clone with I2C" Rev 6.A. Board: Arduino Nano R4
+  //(Arduino UNO R4 Boards 1.5.0 or later).
+  //- The Nextion protocol (or uBITX CEC Desktop) on the hardware UART, Serial1 on D0/D1:
+  //  set the Raduino's RX/TX select jumpers to D0/D1. CAT on the R4's own USB (Serial).
+  //- Settings in the R4's own EEPROM (8 kB of data flash). For the Raduino's I2C EEPROM
+  //  (U4) instead, uncomment USE_I2C_EEPROM.
+  //- The analog inputs read 0-1023 against 5 V, as on a Nano.
+  #define PROCESSOR 8
+  #define ANALOGCHIPDEFAULT AR_DEFAULT
+  #define INTEGERS_ARE_32_BIT
+  //#define USE_I2C_EEPROM
+  #define FUNCTIONS_ALL               //All features enabled
+  //A status display on a character LCD with an I2C backpack (PCF8574) on A4/A5, beside the
+  //Nextion protocol; see ubitx_lcd_status.ino. Its address is the Settings Editor's I2C LCD
+  //address (0x27 when not set). Uncomment to use, and pick the size.
+  //#define USE_LCD_STATUS
+  #define LCD_STATUS_1602             //16 x 2
+  //#define LCD_STATUS_2004           //20 x 4
+
 #elif defined(TEENSY)
   #define PROCESSOR 6
   #define INTEGERS_ARE_32_BIT
@@ -186,7 +208,7 @@
 #endif
 
 #if !defined(NANO) && !defined(NANOEVERY) && !defined(NANO33IOT) && !defined(NANOBLE) && !defined(NANORP2040) \
-    && !defined(TEENSY) && !defined(RASPBERRYPIPICO)
+    && !defined(TEENSY) && !defined(RASPBERRYPIPICO) && !defined(NANOR4)
   #error No Processor Defined - Set in top of ubitx.h
 #endif
 

@@ -210,7 +210,7 @@
 
 
 #define EXT_UBITX_BOARD_VERSION 1064  //Board version that software was built for (3,4,5,6)
-#define EXT_PROCESSOR_TYPE    1065  // 1 byte. 1=Nano,2=Nano Every, 3=NanoIOT, 4=Nano BLE, 5=Nano RP2040, 6=Teensy 4, 7=RaspberryPiPico
+#define EXT_PROCESSOR_TYPE    1065  // 1 byte. 1=Nano,2=Nano Every, 3=NanoIOT, 4=Nano BLE, 5=Nano RP2040, 6=Teensy 4, 7=RaspberryPiPico, 8=Nano R4
 #define EXT_DISPLAY_TYPE      1066  // 1 byte. 1=16x2 Parallel, 2=16x2 I2C, 3= 20x4 Parallel, 4=Dual 16x2 I2C, 5=20x4 I2C, 6= Nextion
 #define EXT_FUNCTIONALITY_SET 1067  // 1 byte. 1=All functionality, 2=Test functionality, 3=Recommended for LCD's, 
                                     // 4=Nano/Nextion with new bootloader and expanded flash, 5=None - If you

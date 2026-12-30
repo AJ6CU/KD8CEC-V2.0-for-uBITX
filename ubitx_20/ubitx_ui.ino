@@ -258,7 +258,7 @@ byte enc_state (void) {
     Serial.print("ENC_A="); Serial.print(encoderA); Serial.print(" ENC_B="); Serial.println(encoderB);
   #endif
   
-#if defined(NANO)  || defined(NANOEVERY)  || defined(NANOBLE)
+#if defined(NANO)  || defined(NANOEVERY)  || defined(NANOBLE) || defined(NANOR4)
     return (encoderA > 500 ? 1 : 0) + (encoderB > 500 ? 2: 0);
 #else
     return (encoderA > 200 ? 1 : 0) + (encoderB > 200 ? 2: 0);

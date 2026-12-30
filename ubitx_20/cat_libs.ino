@@ -333,7 +333,7 @@ void WriteEEPRom(void)  //for remove warning
     {
       if (write1Byte == 0x51) //Restart
       {
-        #if defined(NANO33IOT)  || defined(NANOBLE) || defined(NANORP2040) 
+        #if defined(NANO33IOT)  || defined(NANOBLE) || defined(NANORP2040) || defined(NANOR4)
         // mjh #if defined(NANO33IOT)  || defined(NANOBLE) || defined(NANORP2040) || defined(RASPBERRYPIPICO)
            NVIC_SystemReset();
         #elif defined(TEENSY) || defined(TEENSY41)
