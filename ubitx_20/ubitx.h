@@ -514,6 +514,13 @@
 
 
 #define EXTEND_KEY_GROUP1               //MODE, BAND(-), BAND(+), STEP  //required to activate encoder menu system
+
+//2.0: THE FUNCTION BUTTON DOES NOTHING (Mark, 2026-12-30). Its press opens KD8CEC's encoder
+//menu, held 1 s the tune-step setting, held 2 s the dial lock. With uBITX CEC Desktop none of
+//them is shown (their text goes to the debug console only) and there is no way out of a menu
+//without seeing it. The extra keys on the same line (MODE, BAND -/+, STEP) still work. Comment
+//out to have the menu back, e.g. with a Nextion screen that shows it.
+#define NO_FKEY_MENU
 //#define EXTEND_KEY_GROUP2             //Not in use
 
 
