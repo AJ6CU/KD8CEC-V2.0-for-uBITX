@@ -9,6 +9,7 @@
     16 x 2:  14.074.000   USB      20 x 4:  RX           RIT SPLIT
              VFO A         RX               A 14.074.000      USB  (tuned)
                                             B 14.150.000      USB  (the other)
+                                in split:   B 14.150.800 TX  CWU  (where it transmits)
 
   Sizes: 16 x 2 (LCD_STATUS_1602) or 20 x 4 (LCD_STATUS_2004), set in
   ubitx.h. The address is the Settings Editor's I2C LCD address (EEPROM
@@ -163,16 +164,29 @@ static char lcdsStoredMode(byte stored)
   return (stored >= 2 && stored <= 5) ? stored - 2 : 5;
 }
 
-//One VFO on a whole line: "A 14.074.000      USB"
-static void lcdsDrawVfoLine(uint8_t row, char letter, unsigned long f, char mode)
+//One VFO on a whole line: "A 14.074.000      USB", or with tx "B 14.150.800 TX  CWU"
+static void lcdsDrawVfoLine(uint8_t row, char letter, unsigned long f, char mode, char tx)
 {
   char l[2] = {letter, 0};
   lcdsAt(0, row);
   lcdsPrint(l);
   lcdsSpaces(1);
   lcdsPrintFrequency(f);
-  lcdsSpaces(LCDS_COLS - 12 - 3);
+  lcdsPrint(tx ? " TX  " : "     ");
+  lcdsSpaces(LCDS_COLS - 12 - 5 - 3);
   lcdsPrintMode(mode);
+}
+
+//Where a VFO transmits: in CW the carrier is the sidetone away from the dial,
+//above it in CWU and below it in CWL (setFrequency; checked on the air
+//2026-12-30: CWU, dial 14.005.000, sidetone 800, carrier at 14.005.800)
+static unsigned long lcdsTxFrequency(unsigned long f, char mode)
+{
+  if (mode == 3)
+    return f + sideTone;
+  if (mode == 2)
+    return f - sideTone;
+  return f;
 }
 
 //Line 1: RX/TX on the left, RIT and SPLIT on the right when on
@@ -200,7 +214,7 @@ static void lcdsDrawTx(char tx)
 static void lcdsDrawActive(void)
 {
 #ifdef LCD_STATUS_2004
-  lcdsDrawVfoLine(1, vfoActive == VFO_B ? 'B' : 'A', frequency, lcdsActiveMode());
+  lcdsDrawVfoLine(1, vfoActive == VFO_B ? 'B' : 'A', frequency, lcdsActiveMode(), 0);
 #else
   lcdsAt(0, 0);
   lcdsPrintFrequency(frequency);
@@ -269,11 +283,15 @@ void lcdStatusUpdate(void)
   char mode = lcdsActiveMode();
   char active = (frequency != lcdsShownFreq || mode != lcdsShownMode || vfoActive != lcdsShownVfo);
 #ifdef LCD_STATUS_2004
-  unsigned long otherFreq = (vfoActive == VFO_B) ? vfoA : vfoB;
+  //In split the other VFO is where the radio transmits: shown at its transmit
+  //frequency (the CW offset included) and marked TX
   char otherMode = lcdsStoredMode((vfoActive == VFO_B) ? vfoA_mode : vfoB_mode);
+  unsigned long otherFreq = (vfoActive == VFO_B) ? vfoA : vfoB;
+  if (splitOn)
+    otherFreq = lcdsTxFrequency(otherFreq, otherMode);
   char flags = (ritOn ? 1 : 0) | (splitOn ? 2 : 0);
   char other = (otherFreq != lcdsShownOtherFreq || otherMode != lcdsShownOtherMode
-                || vfoActive != lcdsShownVfo);
+                || vfoActive != lcdsShownVfo || flags != lcdsShownFlags);
   char flagsChanged = (flags != lcdsShownFlags);
 #else
   char other = 0, flagsChanged = 0;
@@ -294,7 +312,7 @@ void lcdStatusUpdate(void)
     {
       lcdsShownOtherFreq = otherFreq;
       lcdsShownOtherMode = otherMode;
-      lcdsDrawVfoLine(2, vfoActive == VFO_B ? 'A' : 'B', otherFreq, otherMode);
+      lcdsDrawVfoLine(2, vfoActive == VFO_B ? 'A' : 'B', otherFreq, otherMode, splitOn);
     }
     if (flagsChanged)
     {
