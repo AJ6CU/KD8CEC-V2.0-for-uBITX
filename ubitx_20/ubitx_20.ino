@@ -483,8 +483,12 @@ void setTXFilters(unsigned long freq){
  * through mixing of the second local oscillator.
  */
  
+//2.0: THE STEP ROUNDS THE KNOB, NOT THE FREQUENCY (Mark, 2026-12-30). setFrequency rounded
+//every frequency to the tuning step, so one asked for from outside -- uBITX CEC Desktop, CAT, a
+//Nextion -- was quietly changed (the app's 14.151.430 became 14.151.400 on a 100 Hz step) and
+//the asker showed a frequency the radio wasn't on. The frequency is now used as asked; the
+//knob moves in whole steps on the step grid (stepFrequency).
 void setFrequency(unsigned long f){
-  f = (f / arTuneStep[tuneStepIndex -1]) * arTuneStep[tuneStepIndex -1];
   setTXFilters(f);
 
   unsigned long appliedCarrier = ((cwMode == 0 ? usbCarrier : cwmCarrier) + (isIFShift && (inTx == 0) ? ifShiftValue : 0));
@@ -925,7 +929,7 @@ void doTuningWithThresHold(){
   prev_freq = frequency;
   //incdecValue = tuningStep * s;
   //frequency += (arTuneStep[tuneStepIndex -1] * s * (s * s < 10 ? 1 : 3));  //appield weight (s is speed)
-  frequency += (arTuneStep[tuneStepIndex -1] * s);  //appield weight (s is speed) //if want need more increase size, change step size
+  frequency = stepFrequency(frequency, s);   //whole steps on the step grid (s is the speed)
   //frequency += (arTuneStep[tuneStepIndex -1] * (s * s < 10 ? 1 : 3));  //mjh
   if (prev_freq < 10000000l && frequency > 10000000l)
     isUSB = true;
@@ -936,6 +940,20 @@ void doTuningWithThresHold(){
   updateDisplay();
 }
 
+//2.0: n tuning steps from f, on the step grid: the first step from a frequency between two
+//grid points goes to the next one that way (14.150.730 on a 50 Hz step: up 14.150.750, down
+//14.150.700), then whole steps.
+unsigned long stepFrequency(unsigned long f, int n)
+{
+  unsigned long step = arTuneStep[tuneStepIndex -1];
+  unsigned long below = (f / step) * step;
+  if (n > 0)
+    return below + step * (unsigned long)n;
+  if (n < 0)
+    return (below == f ? f : below + step) - step * (unsigned long)(-n);
+  return f;
+}
+
 /**
  * RIT only steps back and forth by 100 hz at a time
  */
@@ -944,9 +962,9 @@ void doRIT(){
   unsigned long old_freq = frequency;
 
   if (knob < 0)
-    frequency -= (arTuneStep[tuneStepIndex -1]);  //
+    frequency = stepFrequency(frequency, -1);
   else if (knob > 0)
-    frequency += (arTuneStep[tuneStepIndex -1]);  //
+    frequency = stepFrequency(frequency, 1);
  
   if (old_freq != frequency){
     setFrequency(frequency);
