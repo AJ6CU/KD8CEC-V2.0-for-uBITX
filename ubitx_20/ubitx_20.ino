@@ -1002,6 +1002,9 @@ void storeFirstBootDefaults(){
   EEPROM.write(VFO_B_MODE, 3);    //USB
   EEPROM.write(CW_DELAY, 60);
   EEPROM.write(CW_START, 50);
+  w = EEPROM.read(TUNING_STEP);
+  if (w == 0 || w > 5)
+    EEPROM.write(TUNING_STEP, 1);       //10 Hz (the steps themselves default to 10/50/100/500/1000)
 }
 
 /**
@@ -1196,8 +1199,10 @@ void initSettings(){
     arTuneStep[4] = 1000;
   }
 
-  if (tuneStepIndex == 0) //New User
-    tuneStepIndex = 3;
+  //New user (or an unset EEPROM, 0xFF): the first step, 10 Hz. It was the third (100 Hz),
+  //and every frequency set from uBITX CEC Desktop was rounded to 100 Hz (Mark, 2026-12-30).
+  if (tuneStepIndex == 0 || tuneStepIndex > 5)
+    tuneStepIndex = 1;
 
   //CW Key ADC Range ======= adjust set value for reduce cw keying error
   //by KD8CEC
