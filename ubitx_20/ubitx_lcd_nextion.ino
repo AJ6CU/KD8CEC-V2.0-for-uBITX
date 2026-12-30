@@ -317,6 +317,15 @@ byte L_displayOption2;            //byte displayOption2 (Reserve)
 
 #define TS_CMD_SWTRIG        21 //SW Action Trigger for WSPR and more
 #define TS_CMD_PTT           22 //PTT for digital modes (from 1.21). 1 = transmit (repeat every 2 s), 0 = receive
+//FIX (2026-12-29): LIVE CALIBRATION, for uBITX CEC Desktop's calibration with the SDR:
+//the value (4 bytes, LSB first) applied at once, without a restart, and acknowledged
+//with "vw" = the command (0 if the value is out of range). STORECAL writes the three
+//into EEPROM, once the calibration is done.
+#define TS_CMD_SETCAL        23 //Master calibration, live
+#define TS_CMD_SETSSBBFO     24 //SSB BFO, live
+#define TS_CMD_SETCWBFO      25 //CW BFO, live
+#define TS_CMD_STORECAL      26 //All three into EEPROM
+#define CMD_CAL_ACK         'w' //"vw": the acknowledgement
 #define TS_CMD_READMEM       31 //Read EEProm
 #define TS_CMD_WRITEMEM      32 //Write EEProm
 #define TS_CMD_LOOPBACK0     74 //Loopback1 (Response to Loopback Channgel)
@@ -1147,6 +1156,39 @@ void SWS_Process(void)
       else if (commandType == TS_CMD_PTT)                     //PTT for digital modes (from 1.21)
       {
         nextionPTTControl(swr_buffer[commandStartIndex + 4] == 1);
+      }
+      else if (commandType >= TS_CMD_SETCAL && commandType <= TS_CMD_STORECAL)  //FIX (2026-12-29): live calibration
+      {
+        long value = (long)conv4BytesToLong(swr_buffer[commandStartIndex + 4], swr_buffer[commandStartIndex + 5], swr_buffer[commandStartIndex + 6], swr_buffer[commandStartIndex + 7]);
+        byte done = commandType;
+        if (commandType == TS_CMD_SETCAL)
+        {
+          if (value >= -500000L && value <= 500000L)
+          {
+            calibration = value;
+            si5351_set_calibration(calibration);
+          }
+          else
+            done = 0;
+        }
+        else if (commandType == TS_CMD_STORECAL)
+        {
+          EEPROMTYPE.put(MASTER_CAL, calibration);
+          EEPROMTYPE.put(USB_CAL, usbCarrier);
+          EEPROMTYPE.put(CW_CAL, cwmCarrier);
+        }
+        else if ((unsigned long)value >= BFO_LOWEST && (unsigned long)value <= BFO_HIGHEST)
+        {
+          if (commandType == TS_CMD_SETSSBBFO)
+            usbCarrier = value;
+          else
+            cwmCarrier = value;
+        }
+        else
+          done = 0;
+        SetCarrierFreq();
+        setFrequency(frequency);
+        SendCommandL(CMD_CAL_ACK, done);
       }
       else if (commandType == TS_CMD_READMEM ) //Read Mem
     
