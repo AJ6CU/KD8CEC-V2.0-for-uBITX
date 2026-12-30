@@ -3,9 +3,12 @@
   backpack (PCF8574), beside the Nextion protocol (uBITX CEC Desktop).
   The other choice to the 2.8" TFT (ubitx_tft_status.ino): one or the other.
 
-  It shows the dial frequency, the mode, the VFO and RX/TX. Nothing is
-  read from the display, so the Nextion (or uBITX CEC Desktop) stays the
-  radio's real user interface.
+  Nothing is read from the display, so the Nextion (or uBITX CEC Desktop)
+  stays the radio's real user interface.
+
+    16 x 2:  14.074.000   USB      20 x 4:  RX           RIT SPLIT
+             VFO A         RX               A 14.074.000      USB  (tuned)
+                                            B 14.150.000      USB  (the other)
 
   Sizes: 16 x 2 (LCD_STATUS_1602) or 20 x 4 (LCD_STATUS_2004), set in
   ubitx.h. The address is the Settings Editor's I2C LCD address (EEPROM
@@ -41,6 +44,10 @@
   #define LCDS_ROWS 2
 #endif
 
+#ifndef EEPROMTYPE
+  #define EEPROMTYPE EEPROM
+#endif
+
 //PCF8574 backpack bits: P0 RS, P1 RW, P2 EN, P3 backlight, P4-P7 data
 #define LCDS_RS        0x01
 #define LCDS_EN        0x04
@@ -56,11 +63,17 @@
   #define LCDS_FAST()
 #endif
 
+//What is on the screen, so only what changed is redrawn
 char lcdsPresent = 0;
-unsigned long lcdsShownFreq = 0xFFFFFFFF;
-char lcdsShownMode = -1;
-char lcdsShownVfo = -1;
-char lcdsShownTx = -1;
+unsigned long lcdsShownFreq;
+char lcdsShownMode;
+char lcdsShownVfo;
+char lcdsShownTx;
+#ifdef LCD_STATUS_2004
+unsigned long lcdsShownOtherFreq;
+char lcdsShownOtherMode;
+char lcdsShownFlags;
+#endif
 unsigned long lcdsLastPoll = 0;
 
 static void lcdsExpander(uint8_t data)
@@ -99,8 +112,14 @@ static void lcdsPrint(const char *s)
     lcdsSend(*s++, LCDS_RS);
 }
 
+static void lcdsSpaces(uint8_t n)
+{
+  while (n--)
+    lcdsSend(' ', LCDS_RS);
+}
+
 //e.g. "14.074.000" or " 7.074.000"
-static void lcdsDrawFrequency(unsigned long f)
+static void lcdsPrintFrequency(unsigned long f)
 {
   char buf[11];
   char *p = buf + 10;
@@ -113,49 +132,83 @@ static void lcdsDrawFrequency(unsigned long f)
     f /= 10;
   }
   *--p = f ? '0' + (f % 10) : ' ';
-#ifdef LCD_STATUS_2004
-  lcdsAt(2, 1);
   lcdsPrint(buf);
-  lcdsPrint(" MHz");
-#else
-  lcdsAt(0, 0);
-  lcdsPrint(buf);
-#endif
 }
 
-//Mode as one number, so a change of either cwMode or isUSB is noticed
-static char lcdsModeCode(void)
+//Modes as 0 LSB, 1 USB, 2 CWL, 3 CWU, 4 CW (cwMode 3), 5 none
+static void lcdsPrintMode(uint8_t m)
 {
-  return (cwMode * 2) + (isUSB ? 1 : 0);
-}
-
-static void lcdsDrawModeAndVfo(void)
-{
-  static const char names[] = "LSBUSBCWLCWUCW ";
+  static const char names[] = "LSBUSBCWLCWUCW    ";
   char mode[4];
-  uint8_t i = (cwMode == 0 ? (isUSB ? 1 : 0) : (cwMode < 3 ? cwMode + 1 : 4)) * 3;
-  mode[0] = names[i];
-  mode[1] = names[i + 1];
-  mode[2] = names[i + 2];
+  m *= 3;
+  mode[0] = names[m];
+  mode[1] = names[m + 1];
+  mode[2] = names[m + 2];
   mode[3] = 0;
-#ifdef LCD_STATUS_2004
-  lcdsAt(0, 2);
-#else
-  lcdsAt(LCDS_COLS - 3, 0);
-#endif
   lcdsPrint(mode);
-#ifdef LCD_STATUS_2004
-  lcdsAt(LCDS_COLS - 5, 2);
-#else
-  lcdsAt(0, 1);
-#endif
-  lcdsPrint(vfoActive == VFO_B ? "VFO B" : "VFO A");
 }
+
+//The dial's mode, from cwMode and isUSB
+static char lcdsActiveMode(void)
+{
+  if (cwMode == 0)
+    return isUSB ? 1 : 0;
+  return cwMode < 3 ? cwMode + 1 : 4;
+}
+
+#ifdef LCD_STATUS_2004
+//A VFO's stored mode (vfoA_mode, vfoB_mode): 2 LSB, 3 USB, 4 CWL, 5 CWU
+static char lcdsStoredMode(byte stored)
+{
+  return (stored >= 2 && stored <= 5) ? stored - 2 : 5;
+}
+
+//One VFO on a whole line: "A 14.074.000      USB"
+static void lcdsDrawVfoLine(uint8_t row, char letter, unsigned long f, char mode)
+{
+  char l[2] = {letter, 0};
+  lcdsAt(0, row);
+  lcdsPrint(l);
+  lcdsSpaces(1);
+  lcdsPrintFrequency(f);
+  lcdsSpaces(LCDS_COLS - 12 - 3);
+  lcdsPrintMode(mode);
+}
+
+//Line 1: RX/TX on the left, RIT and SPLIT on the right when on
+static void lcdsDrawFlags(char flags)
+{
+  lcdsAt(LCDS_COLS - 9, 0);
+  lcdsPrint((flags & 1) ? "RIT" : "   ");
+  lcdsSpaces(1);
+  lcdsPrint((flags & 2) ? "SPLIT" : "     ");
+}
+#endif
 
 static void lcdsDrawTx(char tx)
 {
-  lcdsAt(LCDS_COLS - 2, LCDS_ROWS - 1);
+#ifdef LCD_STATUS_2004
+  lcdsAt(0, 0);
+#else
+  lcdsAt(LCDS_COLS - 2, 1);
+#endif
   lcdsPrint(tx ? "TX" : "RX");
+}
+
+//The VFO being tuned: 20 x 4, a whole line (line 2); 16 x 2, the frequency
+//and mode on line 1 and "VFO A" on line 2
+static void lcdsDrawActive(void)
+{
+#ifdef LCD_STATUS_2004
+  lcdsDrawVfoLine(1, vfoActive == VFO_B ? 'B' : 'A', frequency, lcdsActiveMode());
+#else
+  lcdsAt(0, 0);
+  lcdsPrintFrequency(frequency);
+  lcdsSpaces(LCDS_COLS - 10 - 3);
+  lcdsPrintMode(lcdsActiveMode());
+  lcdsAt(0, 1);
+  lcdsPrint(vfoActive == VFO_B ? "VFO B" : "VFO A");
+#endif
 }
 
 //Called at the end of setup(): the Si5351's start-up has already begun Wire.
@@ -191,24 +244,17 @@ void lcdStatusBegin(void)
   lcdsSend(0x01, 0);       //clear
   delay(2);
   lcdsSend(0x06, 0);       //left to right, no shift
-
-#ifdef LCD_STATUS_2004
-  lcdsAt(0, 0);
-  lcdsPrint("KD8CEC ");
-  {
-    //FIRMWARE_VERSION_INFO is in flash
-    const char *v = (const char *)FIRMWARE_VERSION_INFO;
-    char c;
-    while ((c = pgm_read_byte(v++)) != 0)
-      lcdsSend(c, LCDS_RS);
-  }
-#endif
+  LCDS_FAST();
 
   lcdsShownFreq = 0xFFFFFFFF;
   lcdsShownMode = -1;
   lcdsShownVfo = -1;
   lcdsShownTx = -1;
-  LCDS_FAST();
+#ifdef LCD_STATUS_2004
+  lcdsShownOtherFreq = 0xFFFFFFFF;
+  lcdsShownOtherMode = -1;
+  lcdsShownFlags = -1;
+#endif
   lcdStatusUpdate();
 }
 
@@ -219,9 +265,21 @@ void lcdStatusUpdate(void)
   if (!lcdsPresent || millis() - lcdsLastPoll < LCDS_POLL_MS)
     return;
   lcdsLastPoll = millis();
-  if (inTx == lcdsShownTx && (inTx || (frequency == lcdsShownFreq
-      && lcdsModeCode() == lcdsShownMode && vfoActive == lcdsShownVfo)))
-    return;                         //nothing changed: the bus left at its speed
+
+  char mode = lcdsActiveMode();
+  char active = (frequency != lcdsShownFreq || mode != lcdsShownMode || vfoActive != lcdsShownVfo);
+#ifdef LCD_STATUS_2004
+  unsigned long otherFreq = (vfoActive == VFO_B) ? vfoA : vfoB;
+  char otherMode = lcdsStoredMode((vfoActive == VFO_B) ? vfoA_mode : vfoB_mode);
+  char flags = (ritOn ? 1 : 0) | (splitOn ? 2 : 0);
+  char other = (otherFreq != lcdsShownOtherFreq || otherMode != lcdsShownOtherMode
+                || vfoActive != lcdsShownVfo);
+  char flagsChanged = (flags != lcdsShownFlags);
+#else
+  char other = 0, flagsChanged = 0;
+#endif
+  if (inTx == lcdsShownTx && (inTx || !(active || other || flagsChanged)))
+    return;                         //nothing to redraw (and on the Pico, the bus left at its speed)
 
   LCDS_SLOW();
   if (inTx != lcdsShownTx)
@@ -229,22 +287,28 @@ void lcdStatusUpdate(void)
     lcdsShownTx = inTx;
     lcdsDrawTx(inTx);
   }
-  if (inTx)
+  if (!inTx)
   {
-    LCDS_FAST();
-    return;
-  }
-
-  if (frequency != lcdsShownFreq)
-  {
-    lcdsShownFreq = frequency;
-    lcdsDrawFrequency(frequency);
-  }
-  if (lcdsModeCode() != lcdsShownMode || vfoActive != lcdsShownVfo)
-  {
-    lcdsShownMode = lcdsModeCode();
-    lcdsShownVfo = vfoActive;
-    lcdsDrawModeAndVfo();
+#ifdef LCD_STATUS_2004
+    if (other)
+    {
+      lcdsShownOtherFreq = otherFreq;
+      lcdsShownOtherMode = otherMode;
+      lcdsDrawVfoLine(2, vfoActive == VFO_B ? 'A' : 'B', otherFreq, otherMode);
+    }
+    if (flagsChanged)
+    {
+      lcdsShownFlags = flags;
+      lcdsDrawFlags(flags);
+    }
+#endif
+    if (active)
+    {
+      lcdsShownFreq = frequency;
+      lcdsShownMode = mode;
+      lcdsShownVfo = vfoActive;
+      lcdsDrawActive();
+    }
   }
   LCDS_FAST();
 }
