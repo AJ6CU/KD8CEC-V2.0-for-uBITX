@@ -5,10 +5,15 @@
   Nothing is read from the display, so the Nextion (or uBITX CEC Desktop)
   stays the radio's real user interface.
 
-    16 x 2:  14.074.000   USB      20 x 4:  RX           RIT SPLIT
+    16 x 2:  14.074.000   USB      20 x 4:  RX  RIT +120   SPLIT
              VFO A         RX               A 14.074.000      USB  (tuned)
                                             B 14.150.000      USB  (the other)
+                                            STEP 10 Hz    TX OFF
                                 in split:   B 14.150.800 TX  CWU  (where it transmits)
+
+  20 x 4: the RIT offset (receive from transmit) and SPLIT only when on; the
+  knob step; TX OFF when the radio would refuse to transmit -- TX inhibit,
+  or the TX lock with where it would transmit outside every band.
 
   Sizes: 16 x 2 (LCD_STATUS_1602) or 20 x 4 (LCD_STATUS_2004), set in
   ubitx.h. The address is the Settings Editor's I2C LCD address (EEPROM
@@ -64,6 +69,9 @@ char lcdsShownTx;
 unsigned long lcdsShownOtherFreq;
 char lcdsShownOtherMode;
 char lcdsShownFlags;
+char lcdsShownRit[10];
+long lcdsShownStep;
+char lcdsShownTxOff;
 #endif
 unsigned long lcdsLastPoll = 0;
 
@@ -179,13 +187,93 @@ static unsigned long lcdsTxFrequency(unsigned long f, char mode)
   return f;
 }
 
-//Line 1: RX/TX on the left, RIT and SPLIT on the right when on
-static void lcdsDrawFlags(char flags)
+//Text built by hand, not sprintf, for the Nano's flash
+static char *lcdsPut(char *p, const char *s)
 {
-  lcdsAt(LCDS_COLS - 9, 0);
-  lcdsPrint((flags & 1) ? "RIT" : "   ");
-  lcdsSpaces(1);
-  lcdsPrint((flags & 2) ? "SPLIT" : "     ");
+  while (*s)
+    *p++ = *s++;
+  *p = 0;
+  return p;
+}
+
+static char *lcdsPutNumber(char *p, unsigned long v)
+{
+  char digits[11];
+  byte n = 0;
+  do
+  {
+    digits[n++] = '0' + (v % 10);
+    v /= 10;
+  } while (v);
+  while (n)
+    *p++ = digits[--n];
+  *p = 0;
+  return p;
+}
+
+//The RIT offset, receive from where it transmits: "RIT +120", "RIT -1500",
+//"RIT +12k" past 9999 Hz; "" with RIT off. buf: 10 characters at least.
+static void lcdsRitText(char *buf)
+{
+  buf[0] = 0;
+  if (!ritOn)
+    return;
+  long off = (long)frequency - (long)ritTxFrequency;
+  char *p = lcdsPut(buf, off < 0 ? "RIT -" : "RIT +");
+  unsigned long mag = off < 0 ? -off : off;
+  if (mag > 999999)
+    mag = 999999;                   //never wider than "RIT +999k"
+  if (mag > 9999)
+    lcdsPut(lcdsPutNumber(p, mag / 1000), "k");
+  else
+    lcdsPutNumber(p, mag);
+}
+
+//The knob's step: "STEP 10 Hz", "STEP 1 kHz", "STEP 2.5 kHz". buf: 13 at least.
+static void lcdsStepText(char *buf, unsigned long hz)
+{
+  char *p = lcdsPut(buf, "STEP ");
+  if (hz < 1000)
+    lcdsPut(lcdsPutNumber(p, hz), " Hz");
+  else
+  {
+    p = lcdsPutNumber(p, hz / 1000);
+    if (hz % 1000)
+    {
+      *p++ = '.';
+      *p++ = '0' + (hz % 1000) / 100;
+    }
+    lcdsPut(p, " kHz");
+  }
+}
+
+//Would the radio refuse to transmit now? TX inhibit (isTxType bit 0), or the
+//TX lock (tuneTXType 100 and over) with where it would transmit outside every
+//band -- startTx's own test (txLockFrequency)
+static char lcdsTxDisabled(void)
+{
+  if (isTxType & 0x01)
+    return 1;
+  return tuneTXType >= 100 && getIndexHambanBbyFreq(txLockFrequency()) == -1;
+}
+
+//Line 1: RX/TX on the left, then the RIT offset and SPLIT when on
+static void lcdsDrawFlags(const char *rit, char split)
+{
+  lcdsAt(4, 0);
+  lcdsPrint(rit);
+  lcdsSpaces(9 - strlen(rit));
+  lcdsAt(LCDS_COLS - 5, 0);
+  lcdsPrint(split ? "SPLIT" : "     ");
+}
+
+//Line 4: the knob step, and TX OFF when the radio would refuse to transmit
+static void lcdsDrawLine4(const char *step, char txOff)
+{
+  lcdsAt(0, 3);
+  lcdsPrint(step);
+  lcdsSpaces(LCDS_COLS - 6 - strlen(step));
+  lcdsPrint(txOff ? "TX OFF" : "      ");
 }
 #endif
 
@@ -258,6 +346,10 @@ void lcdStatusBegin(void)
   lcdsShownOtherFreq = 0xFFFFFFFF;
   lcdsShownOtherMode = -1;
   lcdsShownFlags = -1;
+  lcdsShownRit[0] = '?';
+  lcdsShownRit[1] = 0;
+  lcdsShownStep = -1;
+  lcdsShownTxOff = -1;
 #endif
   lcdStatusUpdate();
 }
@@ -282,11 +374,16 @@ void lcdStatusUpdate(void)
   char flags = (ritOn ? 1 : 0) | (splitOn ? 2 : 0);
   char other = (otherFreq != lcdsShownOtherFreq || otherMode != lcdsShownOtherMode
                 || vfoActive != lcdsShownVfo || flags != lcdsShownFlags);
-  char flagsChanged = (flags != lcdsShownFlags);
+  char rit[10];
+  lcdsRitText(rit);
+  char flagsChanged = (flags != lcdsShownFlags || strcmp(rit, lcdsShownRit) != 0);
+  long step = arTuneStep[((tuneStepIndex >= 1 && tuneStepIndex <= 5) ? tuneStepIndex : 1) - 1];
+  char txOff = lcdsTxDisabled();
+  char line4 = (step != lcdsShownStep || txOff != lcdsShownTxOff);
 #else
-  char other = 0, flagsChanged = 0;
+  char other = 0, flagsChanged = 0, line4 = 0;
 #endif
-  if (inTx == lcdsShownTx && (inTx || !(active || other || flagsChanged)))
+  if (inTx == lcdsShownTx && (inTx || !(active || other || flagsChanged || line4)))
     return;                         //nothing to redraw (and on the Pico, the bus left at its speed)
 
   LCDS_SLOW();
@@ -307,7 +404,16 @@ void lcdStatusUpdate(void)
     if (flagsChanged)
     {
       lcdsShownFlags = flags;
-      lcdsDrawFlags(flags);
+      strcpy(lcdsShownRit, rit);
+      lcdsDrawFlags(rit, splitOn);
+    }
+    if (line4)
+    {
+      char text[14];
+      lcdsShownStep = step;
+      lcdsShownTxOff = txOff;
+      lcdsStepText(text, step);
+      lcdsDrawLine4(text, txOff);
     }
 #endif
     if (active)
