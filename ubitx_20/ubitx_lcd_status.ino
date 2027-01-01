@@ -136,34 +136,13 @@ static void lcdsPrintFrequency(unsigned long f)
   lcdsPrint(buf);
 }
 
-//Modes as 0 LSB, 1 USB, 2 CWL, 3 CWU, 4 CW (cwMode 3), 5 none
+//Modes as statusModeName (ubitx_display_common.ino) numbers them
 static void lcdsPrintMode(uint8_t m)
 {
-  static const char names[] = "LSBUSBCWLCWUCW    ";
-  char mode[4];
-  m *= 3;
-  mode[0] = names[m];
-  mode[1] = names[m + 1];
-  mode[2] = names[m + 2];
-  mode[3] = 0;
-  lcdsPrint(mode);
-}
-
-//The dial's mode, from cwMode and isUSB
-static char lcdsActiveMode(void)
-{
-  if (cwMode == 0)
-    return isUSB ? 1 : 0;
-  return cwMode < 3 ? cwMode + 1 : 4;
+  lcdsPrint(statusModeName(m));
 }
 
 #ifdef LCD_STATUS_2004
-//A VFO's stored mode (vfoA_mode, vfoB_mode): 2 LSB, 3 USB, 4 CWL, 5 CWU
-static char lcdsStoredMode(byte stored)
-{
-  return (stored >= 2 && stored <= 5) ? stored - 2 : 5;
-}
-
 //One VFO on a whole line: "A 14.074.000      USB", or with tx "B 14.150.800 TX  CWU"
 static void lcdsDrawVfoLine(uint8_t row, char letter, unsigned long f, char mode, char tx)
 {
@@ -175,18 +154,6 @@ static void lcdsDrawVfoLine(uint8_t row, char letter, unsigned long f, char mode
   lcdsPrint(tx ? " TX  " : "     ");
   lcdsSpaces(LCDS_COLS - 12 - 5 - 3);
   lcdsPrintMode(mode);
-}
-
-//Where a VFO transmits: in CW the carrier is the sidetone away from the dial,
-//above it in CWU and below it in CWL (setFrequency; checked on the air
-//2026-12-30: CWU, dial 14.005.000, sidetone 800, carrier at 14.005.800)
-static unsigned long lcdsTxFrequency(unsigned long f, char mode)
-{
-  if (mode == 3)
-    return f + sideTone;
-  if (mode == 2)
-    return f - sideTone;
-  return f;
 }
 
 //Line 1: RX/TX on the left, RIT and SPLIT on the right when on
@@ -214,12 +181,12 @@ static void lcdsDrawTx(char tx)
 static void lcdsDrawActive(void)
 {
 #ifdef LCD_STATUS_2004
-  lcdsDrawVfoLine(1, vfoActive == VFO_B ? 'B' : 'A', frequency, lcdsActiveMode(), 0);
+  lcdsDrawVfoLine(1, vfoActive == VFO_B ? 'B' : 'A', frequency, statusActiveMode(), 0);
 #else
   lcdsAt(0, 0);
   lcdsPrintFrequency(frequency);
   lcdsSpaces(LCDS_COLS - 10 - 3);
-  lcdsPrintMode(lcdsActiveMode());
+  lcdsPrintMode(statusActiveMode());
   lcdsAt(0, 1);
   lcdsPrint(vfoActive == VFO_B ? "VFO B" : "VFO A");
 #endif
@@ -280,15 +247,15 @@ void lcdStatusUpdate(void)
     return;
   lcdsLastPoll = millis();
 
-  char mode = lcdsActiveMode();
+  char mode = statusActiveMode();
   char active = (frequency != lcdsShownFreq || mode != lcdsShownMode || vfoActive != lcdsShownVfo);
 #ifdef LCD_STATUS_2004
   //In split the other VFO is where the radio transmits: shown at its transmit
   //frequency (the CW offset included) and marked TX
-  char otherMode = lcdsStoredMode((vfoActive == VFO_B) ? vfoA_mode : vfoB_mode);
+  char otherMode = statusStoredMode((vfoActive == VFO_B) ? vfoA_mode : vfoB_mode);
   unsigned long otherFreq = (vfoActive == VFO_B) ? vfoA : vfoB;
   if (splitOn)
-    otherFreq = lcdsTxFrequency(otherFreq, otherMode);
+    otherFreq = statusTxFrequency(otherFreq, otherMode);
   char flags = (ritOn ? 1 : 0) | (splitOn ? 2 : 0);
   char other = (otherFreq != lcdsShownOtherFreq || otherMode != lcdsShownOtherMode
                 || vfoActive != lcdsShownVfo || flags != lcdsShownFlags);
