@@ -4,15 +4,19 @@
 
   The same as the 20 x 4 character LCD (ubitx_lcd_status.ino), larger:
 
-      [RX]                        RIT  SPLIT
+      [RX]          RIT +120            SPLIT
       A  14.074.000                     USB     the VFO being tuned
       B  14.150.000                     USB     the other one
+      STEP 10 Hz                     [TX OFF]
   in split:
       B  14.150.800            TX       CWU     where it transmits
 
-  RX/TX is a green or red box; RIT and SPLIT show only when on. In split
-  the other VFO is shown at its transmit frequency (the CW offset included)
-  and marked TX, as uBITX CEC Desktop shows it.
+  RX/TX is a green or red box; the RIT offset (receive from transmit) and
+  SPLIT show only when on. In split the other VFO is shown at its transmit
+  frequency (the CW offset included) and marked TX, as uBITX CEC Desktop
+  shows it. The bottom line has the knob step, and a red TX OFF when the
+  radio would refuse to transmit: TX inhibit, or the TX lock with where it
+  would transmit outside every band.
 
   Nothing is read from the display and the touch chip is not used, so the
   Nextion (or uBITX CEC Desktop) stays the radio's real user interface.
@@ -49,8 +53,10 @@
 #define TFTS_FREQ_X     30
 #define TFTS_TXMARK_X   228
 #define TFTS_MODE_X     282
-#define TFTS_RIT_X      184
+#define TFTS_RIT_X      84          //"RIT +9999", 9 characters at size 2
 #define TFTS_SPLIT_X    248
+#define TFTS_BOTTOM_Y   196         //the knob step and TX OFF
+#define TFTS_TXOFF_X    226
 
 Adafruit_ILI9341 tftStatus = Adafruit_ILI9341(&SPI, TFTS_DC, TFTS_CS, -1);
 
@@ -62,6 +68,9 @@ char tftsShownTx = -1;
 unsigned long tftsShownOtherFreq = 0xFFFFFFFF;
 char tftsShownOtherMode = -1;
 char tftsShownFlags = -1;
+char tftsShownRit[10] = "?";
+long tftsShownStep = -1;
+char tftsShownTxOff = -1;
 unsigned long tftsLastPoll = 0;
 
 //e.g. "14.074.000" or " 7.074.000"
@@ -100,15 +109,44 @@ static void tftsDrawVfo(int y, char letter, unsigned long f, char mode, char tx,
   tftStatus.print(statusModeName(mode));
 }
 
-//RIT and SPLIT, at the right of the top bar, shown only when on
-static void tftsDrawFlags(char flags)
+//The RIT offset and SPLIT, in the top bar, shown only when on
+static void tftsDrawFlags(const char *rit, char split)
 {
+  char buf[10];
+  byte n = strlen(rit);
+  strcpy(buf, rit);                           //padded, so a shorter one clears the last
+  while (n < 9)
+    buf[n++] = ' ';
+  buf[9] = 0;
   tftStatus.setTextSize(2);
   tftStatus.setTextColor(ILI9341_ORANGE, ILI9341_BLACK);
   tftStatus.setCursor(TFTS_RIT_X, TFTS_BAR_Y + 8);
-  tftStatus.print((flags & 1) ? "RIT" : "   ");
+  tftStatus.print(buf);
   tftStatus.setCursor(TFTS_SPLIT_X, TFTS_BAR_Y + 8);
-  tftStatus.print((flags & 2) ? "SPLIT" : "     ");
+  tftStatus.print(split ? "SPLIT" : "     ");
+}
+
+//The bottom line: the knob step, and TX OFF in a red box when the radio
+//would refuse to transmit
+static void tftsDrawBottom(const char *step, char txOff)
+{
+  char buf[14];
+  byte n = strlen(step);
+  strcpy(buf, step);
+  while (n < 12)
+    buf[n++] = ' ';
+  buf[12] = 0;
+  tftStatus.setTextSize(2);
+  tftStatus.setTextColor(ILI9341_LIGHTGREY, ILI9341_BLACK);
+  tftStatus.setCursor(TFTS_LETTER_X, TFTS_BOTTOM_Y + 8);
+  tftStatus.print(buf);
+  tftStatus.fillRect(TFTS_TXOFF_X, TFTS_BOTTOM_Y, 90, 32, txOff ? ILI9341_RED : ILI9341_BLACK);
+  if (txOff)
+  {
+    tftStatus.setTextColor(ILI9341_WHITE);
+    tftStatus.setCursor(TFTS_TXOFF_X + 9, TFTS_BOTTOM_Y + 8);
+    tftStatus.print("TX OFF");
+  }
 }
 
 //RX/TX, a box at the left of the top bar
@@ -135,6 +173,7 @@ void tftStatusBegin(void)
   tftStatus.fillScreen(ILI9341_BLACK);
   //a rule under the top bar
   tftStatus.drawFastHLine(0, TFTS_BAR_Y + 40, 320, ILI9341_DARKGREY);
+  tftStatus.drawFastHLine(0, TFTS_BOTTOM_Y - 10, 320, ILI9341_DARKGREY);
 
   tftsShownFreq = 0xFFFFFFFF;
   tftsShownMode = -1;
@@ -143,6 +182,9 @@ void tftStatusBegin(void)
   tftsShownOtherFreq = 0xFFFFFFFF;
   tftsShownOtherMode = -1;
   tftsShownFlags = -1;
+  strcpy(tftsShownRit, "?");
+  tftsShownStep = -1;
+  tftsShownTxOff = -1;
   tftStatusUpdate();
 }
 
@@ -178,10 +220,23 @@ void tftStatusUpdate(void)
     tftsShownOtherMode = otherMode;
     tftsDrawVfo(TFTS_OTHER_Y, vfoActive == VFO_B ? 'A' : 'B', otherFreq, otherMode, splitOn, 0);
   }
-  if (flags != tftsShownFlags)
+  char rit[10];
+  statusRitText(rit);
+  if (flags != tftsShownFlags || strcmp(rit, tftsShownRit) != 0)
   {
     tftsShownFlags = flags;
-    tftsDrawFlags(flags);
+    strcpy(tftsShownRit, rit);
+    tftsDrawFlags(rit, splitOn);
+  }
+  long step = arTuneStep[((tuneStepIndex >= 1 && tuneStepIndex <= 5) ? tuneStepIndex : 1) - 1];
+  char txOff = statusTxDisabled();
+  if (step != tftsShownStep || txOff != tftsShownTxOff)
+  {
+    char text[14];
+    tftsShownStep = step;
+    tftsShownTxOff = txOff;
+    statusStepText(text);
+    tftsDrawBottom(text, txOff);
   }
   if (frequency != tftsShownFreq || mode != tftsShownMode || vfoActive != tftsShownVfo)
   {

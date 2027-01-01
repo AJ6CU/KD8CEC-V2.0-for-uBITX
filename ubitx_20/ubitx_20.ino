@@ -592,9 +592,22 @@ void setFrequency(unsigned long f){
  * put the uBitx in tx mode. It takes care of rit settings, sideband settings
  * Note: In cw mode, doesnt key the radio, only puts it in tx mode
  */
+//2.0: where the radio is about to transmit, for the TX lock's band test: the RIT
+//base with RIT on, the other VFO in split, else the dial. The test used the dial
+//in split too (it runs before the VFO swap), so with the receive VFO in a band
+//the radio transmitted on a transmit VFO outside every band (Mark, 2027-01-01).
+unsigned long txLockFrequency(void)
+{
+  if (ritOn)
+    return ritTxFrequency;
+  if (splitOn == 1)
+    return (vfoActive == VFO_B) ? vfoA : vfoB;
+  return frequency;
+}
+
 void startTx(byte txMode, byte isDisplayUpdate){
   //Check Hamband only TX //Not found Hamband index by now frequency
-  if (tuneTXType >= 100 && getIndexHambanBbyFreq(ritOn ? ritTxFrequency :  frequency) == -1) {
+  if (tuneTXType >= 100 && getIndexHambanBbyFreq(txLockFrequency()) == -1) {
     //no message
     return;
   }
