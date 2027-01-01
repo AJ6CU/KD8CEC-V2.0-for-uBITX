@@ -592,16 +592,16 @@ void setFrequency(unsigned long f){
  * put the uBitx in tx mode. It takes care of rit settings, sideband settings
  * Note: In cw mode, doesnt key the radio, only puts it in tx mode
  */
-//2.0: where the radio is about to transmit, for the TX lock's band test: the RIT
-//base with RIT on, the other VFO in split, else the dial. The test used the dial
-//in split too (it runs before the VFO swap), so with the receive VFO in a band
+//2.0: where the radio is about to transmit, for the TX lock's band test: the
+//other VFO in split (RIT or not), the RIT base with RIT on, else the dial. The
+//test used the dial in split too (it runs before the VFO swap), so with the receive VFO in a band
 //the radio transmitted on a transmit VFO outside every band (Mark, 2027-01-01).
 unsigned long txLockFrequency(void)
 {
-  if (ritOn)
-    return ritTxFrequency;
   if (splitOn == 1)
     return (vfoActive == VFO_B) ? vfoA : vfoB;
+  if (ritOn)
+    return ritTxFrequency;
   return frequency;
 }
 
@@ -617,7 +617,12 @@ void startTx(byte txMode, byte isDisplayUpdate){
     
   inTx = 1;
   
-  if (ritOn){
+  //2.0: RIT MOVES ONLY THE RECEIVE FREQUENCY. In split the radio transmits on the
+  //other VFO, RIT or not: with RIT on it used to transmit on the RIT base -- the
+  //receive VFO -- and split was ignored while the display said split (Mark,
+  //2027-01-01). In split with RIT on, the receive VFO keeps its receive frequency
+  //(saved by FrequencyToVFO below) and comes back to it in stopTx; RIT stays on.
+  if (ritOn && splitOn != 1){
     //save the current as the rx frequency
     ritRxFrequency = frequency;
     setFrequency(ritTxFrequency);
@@ -683,7 +688,7 @@ void stopTx(void){
   digitalWrite(TX_RX, 0);           //turn off the tx
   SetCarrierFreq();
 
-  if (ritOn)
+  if (ritOn && splitOn != 1)         //in split the swap back brings the receive frequency (startTx)
     setFrequency(ritRxFrequency);
   else
   {
