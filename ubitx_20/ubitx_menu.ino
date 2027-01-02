@@ -433,9 +433,10 @@ void menuSplitOnOff(int btn){
         printLineF2(F("SPT Off"));
       }
       else {
+        //2.0: RIT is left as it is -- it moves only receive, and in split the radio
+        //transmits on the other VFO, RIT or not (startTx). It was turned off here
+        //without retuning, because RIT used to defeat split on transmit (Mark, 2027-01-01).
         splitOn = 1;
-        if (ritOn == 1)
-          ritOn = 0;
         printLineF2(F("SPT On"));
       }
 
