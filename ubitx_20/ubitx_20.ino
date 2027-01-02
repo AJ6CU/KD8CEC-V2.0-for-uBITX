@@ -648,6 +648,13 @@ void startTx(byte txMode, byte isDisplayUpdate){
 }
 
 void stopTx(void){
+  //1.21: NEVER IN TX, NOTHING TO UNDO. startTx refuses a transmission (the TX lock,
+  //outside every band) before it sets inTx or makes the split swap, but the CW keyer
+  //still set its timeout and called this when it ran out -- and in split the swap
+  //"back" then swapped the VFOs: receive moved to the transmit VFO, and the next
+  //key-down transmitted on the old receive VFO (Mark, 2027-01-01, at the station).
+  if (!inTx)
+    return;
   inTx = 0;
 
   digitalWrite(TX_RX, 0);           //turn off the tx

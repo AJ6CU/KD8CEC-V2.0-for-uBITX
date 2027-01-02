@@ -60,6 +60,9 @@ byte getPaddle(){
  * each time it is called, the cwTimeOut is pushed further into the future
  */
 void cwKeydown(){
+  //1.21: not transmitting (startTx refused it): no carrier, no sidetone
+  if (!inTx)
+    return;
   keyDown = 1;                  //tracks the CW_KEY
   tone(CW_TONE, (int)sideTone); 
   digitalWrite(CW_KEY, 1);     
